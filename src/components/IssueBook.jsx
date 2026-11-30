@@ -141,129 +141,148 @@ setBooks([]);
               Select Book
             </h2>
             
-            <div className="flex flex-col sm:flex-row gap-3 mb-3">
-              <div className="flex-1">
-                <div className="relative">
-                  <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8] text-sm" />
-                  <input
-                    type="text"
-                    placeholder="Search books by title or author..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150 placeholder:text-[#94A3B8]"
-                  />
+            {selectedBook ? (
+              <div className="bg-[#f86730]/5 border border-[#f86730]/30 rounded-xl p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-[#f86730]/10 flex items-center justify-center text-[#f86730]">
+                    <FaBook className="text-base" />
+                  </div>
+                  <div>
+                    <span className="text-xs text-[#64748B] font-medium block">Selected Book</span>
+                    <span className="font-semibold text-[#0F172A] text-sm sm:text-base">
+                      {selectedBook.title}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-[#64748B] mt-0.5">
+                      <span>Author: <strong className="text-[#0F172A]">{selectedBook.author || "-"}</strong></span>
+                      {selectedBook.category && (
+                        <span>Category: <strong className="text-[#0F172A]">{selectedBook.category}</strong></span>
+                      )}
+                      {selectedBook.available_quantity !== undefined && (
+                        <span>Available: <strong className="text-[#22C55E]">{selectedBook.available_quantity}</strong></span>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <button
-                onClick={() => {
-                  setPage(1);
-                  loadBooks();
-                }}
-                disabled={!filters.classroom_id}
-                className="px-4 py-2.5 bg-[#f86730] text-white text-sm font-medium rounded-xl hover:bg-[#e35d1f] active:scale-95 transition-all duration-150 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
-              >
-                <FaSearch className="text-xs" />
-                Search Books
-              </button>
-            </div>
-
-            {loadingBooks ? (
-              <div className="flex items-center justify-center py-8">
-                <FaSpinner className="animate-spin text-[#f86730] text-xl mr-2" />
-                <p className="text-[#64748B]">Loading books...</p>
-              </div>
-            ) : books.length === 0 ? (
-              <div className="text-center py-8">
-                <FaBook className="text-3xl text-[#94A3B8] mx-auto mb-2" />
-                <p className="text-[#64748B] font-medium">No books found</p>
-                <p className="text-sm text-[#94A3B8]">
-                  {filters.classroom_id ? "Try adjusting your search" : "Please select a classroom first"}
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedBook(null)}
+                  className="text-xs sm:text-sm font-medium text-[#f86730] hover:text-[#e35d1f] hover:bg-[#f86730]/10 px-3 py-1.5 rounded-lg border border-[#f86730]/30 transition-all cursor-pointer whitespace-nowrap"
+                >
+                  Change Book
+                </button>
               </div>
             ) : (
               <>
-                <div className="max-h-64 overflow-y-auto rounded-xl border border-[#E2E8F0]">
-                  <ul className="divide-y divide-[#E2E8F0]">
-                    {books.map((book) => (
-                      <li
-                        key={book.book_id}
-                        onClick={() => {
-                          if (book.available_quantity > 0) {
-                            setSelectedBook(book);
-                          } else {
-                            toast.warn("This book is currently out of stock");
-                          }
-                        }}
-                        className={`px-4 py-3 cursor-pointer transition-all duration-150 ${
-                          selectedBook?.book_id === book.book_id
-                            ? "bg-[#f86730] text-white"
-                            : book.available_quantity > 0
-                            ? "hover:bg-[#F8FAFC]"
-                            : "opacity-50 cursor-not-allowed bg-gray-50"
-                        }`}
-                      >
-                        <div className="flex justify-between items-center">
-                          <div>
-                            <p className={`font-medium ${selectedBook?.book_id === book.book_id ? "text-white" : "text-[#0F172A]"}`}>
-                              {book.title}
-                            </p>
-                            <p className={`text-sm ${selectedBook?.book_id === book.book_id ? "text-white/80" : "text-[#64748B]"}`}>
-                              {book.author}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${
-                              book.available_quantity > 0
-                                ? selectedBook?.book_id === book.book_id
-                                  ? "bg-white/20 text-white"
-                                  : "bg-green-50 text-[#22C55E] border border-green-200"
-                                : "bg-red-50 text-[#EF4444] border border-red-200"
-                            }`}>
-                              {book.available_quantity > 0 ? `${book.available_quantity} available` : "Out of stock"}
-                            </span>
-                          </div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                <div className="flex flex-col sm:flex-row gap-3 mb-3">
+                  <div className="flex-1">
+                    <div className="relative">
+                      <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94A3B8] text-sm" />
+                      <input
+                        type="text"
+                        placeholder="Search books by title or author..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150 placeholder:text-[#94A3B8]"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setPage(1);
+                      loadBooks();
+                    }}
+                    disabled={!filters.classroom_id}
+                    className="px-4 py-2.5 bg-[#f86730] text-white text-sm font-medium rounded-xl hover:bg-[#e35d1f] active:scale-95 transition-all duration-150 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <FaSearch className="text-xs" />
+                    Search Books
+                  </button>
                 </div>
 
-                {/* Pagination */}
-                {books.length > 0 && (
-                  <div className="mt-4">
-                    <Pagination
-                      currentPage={page}
-                      totalPages={totalPages}
-                      limit={limit}
-                      onPageChange={(p) => setPage(p)}
-                      onLimitChange={(l) => {
-                        setLimit(l);
-                        setPage(1);
-                      }}
-                    />
+                {loadingBooks ? (
+                  <div className="flex items-center justify-center py-8">
+                    <FaSpinner className="animate-spin text-[#f86730] text-xl mr-2" />
+                    <p className="text-[#64748B]">Loading books...</p>
                   </div>
+                ) : books.length === 0 ? (
+                  <div className="text-center py-8">
+                    <FaBook className="text-3xl text-[#94A3B8] mx-auto mb-2" />
+                    <p className="text-[#64748B] font-medium">No books found</p>
+                    <p className="text-sm text-[#94A3B8]">
+                      {filters.classroom_id ? "Try adjusting your search" : "Please select a classroom first"}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="max-h-64 overflow-y-auto rounded-xl border border-[#E2E8F0]">
+                      <ul className="divide-y divide-[#E2E8F0]">
+                        {books.map((book) => (
+                          <li
+                            key={book.book_id}
+                            onClick={() => {
+                              if (book.available_quantity > 0) {
+                                setSelectedBook(book);
+                              } else {
+                                toast.warn("This book is currently out of stock");
+                              }
+                            }}
+                            className={`px-4 py-3 cursor-pointer transition-all duration-150 ${
+                              selectedBook?.book_id === book.book_id
+                                ? "bg-[#f86730] text-white"
+                                : book.available_quantity > 0
+                                ? "hover:bg-[#F8FAFC]"
+                                : "opacity-50 cursor-not-allowed bg-gray-50"
+                            }`}
+                          >
+                            <div className="flex justify-between items-center">
+                              <div>
+                                <p className={`font-medium ${selectedBook?.book_id === book.book_id ? "text-white" : "text-[#0F172A]"}`}>
+                                  {book.title}
+                                </p>
+                                <p className={`text-sm ${selectedBook?.book_id === book.book_id ? "text-white/80" : "text-[#64748B]"}`}>
+                                  {book.author}
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${
+                                  book.available_quantity > 0
+                                    ? selectedBook?.book_id === book.book_id
+                                      ? "bg-white/20 text-white"
+                                      : "bg-green-50 text-[#22C55E] border border-green-200"
+                                    : "bg-red-50 text-[#EF4444] border border-red-200"
+                                }`}>
+                                  {book.available_quantity > 0 ? `${book.available_quantity} available` : "Out of stock"}
+                                </span>
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Pagination */}
+                    {books.length > 0 && (
+                      <div className="mt-4">
+                        <Pagination
+                          currentPage={page}
+                          totalPages={totalPages}
+                          limit={limit}
+                          onPageChange={(p) => setPage(p)}
+                          onLimitChange={(l) => {
+                            setLimit(l);
+                            setPage(1);
+                          }}
+                        />
+                      </div>
+                    )}
+                  </>
                 )}
               </>
             )}
           </div>
 
-          {/* Selected Book & Due Date */}
+          {/* Due Date */}
           <div className="pt-4 border-t border-[#E2E8F0] space-y-4">
-            {selectedBook && (
-              <div className="bg-[#f86730]/5 border border-[#f86730]/30 rounded-xl p-4 flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-[#64748B] font-medium">Selected Book</p>
-                  <p className="font-semibold text-[#0F172A]">{selectedBook.title}</p>
-                  <p className="text-sm text-[#64748B]">by {selectedBook.author}</p>
-                </div>
-                <button
-                  onClick={() => setSelectedBook(null)}
-                  className="text-sm text-[#64748B] hover:text-[#EF4444] transition-colors"
-                >
-                  Change
-                </button>
-              </div>
-            )}
 
             <div>
               <label className="block text-sm font-medium mb-1.5 text-[#0F172A] flex items-center gap-1.5">

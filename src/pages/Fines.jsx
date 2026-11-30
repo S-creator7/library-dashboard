@@ -210,8 +210,8 @@ const Fines = () => {
                       const isEditing = editingRow === fine.fine_id;
                       return (
                         <tr key={fine.fine_id} className="hover:bg-[#F8FAFC] transition-colors duration-150">
-                          <td className="px-4 py-3 text-sm text-[#64748B] whitespace-nowrap">
-                            {fine.fine_due_date}
+                          <td className="px-4 py-3 text-sm font-medium text-[#0F172A] whitespace-nowrap">
+                            {fine.book_title || "-"}
                           </td>
                           <td className="px-4 py-3 text-sm text-[#64748B]">
                             {fine.student_name}
