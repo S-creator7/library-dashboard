@@ -28,11 +28,28 @@ export const addBook = async (bookData) => {
  */
 export const getBooks = async (filters = {}) => {
     try {
+        const rawLimit = Number(filters.limit) || 10;
         const params = {
             page: filters.page || 1,
-            limit: filters.limit || 10,
-            ...filters,
+            limit: Math.min(Math.max(rawLimit, 1), 100),
         };
+
+        if (filters.search && filters.search.trim()) {
+            params.search = filters.search.trim();
+        }
+        if (filters.category && filters.category.trim()) {
+            params.category = filters.category.trim();
+        }
+        if (filters.author && filters.author.trim()) {
+            params.author = filters.author.trim();
+        }
+        if (filters.publisher && filters.publisher.trim()) {
+            params.publisher = filters.publisher.trim();
+        }
+        if (filters.status !== undefined && filters.status !== "") {
+            params.status = filters.status;
+        }
+
         const response = await api.get("/v1/library/books", {
             params
         });
