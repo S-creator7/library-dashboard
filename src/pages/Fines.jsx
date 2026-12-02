@@ -31,7 +31,13 @@ const Fines = () => {
   const searchTimeout = useRef(null);
 
   const [editingRow, setEditingRow] = useState(null);
-  const [editData, setEditData] = useState({ fine_status: "", remarks: "" });
+  const [saving, setSaving] = useState(false);
+  const [editData, setEditData] = useState({
+    fine_status: "",
+    fine_paid_date: "",
+    notified_teacher: false,
+    remarks: "",
+  });
 
   const loadFines = async () => {
     setLoading(true);
@@ -66,35 +72,49 @@ const Fines = () => {
   const handleEdit = (fine) => {
     setEditingRow(fine.fine_id);
     setEditData({
-      fine_status: fine.fine_status,
+      fine_status: fine.fine_status || "Pending",
+      fine_paid_date: fine.fine_paid_date ? String(fine.fine_paid_date).slice(0, 10) : "",
+      notified_teacher: Boolean(fine.notified_teacher),
       remarks: fine.remarks || "",
     });
   };
 
   const handleCancel = () => {
     setEditingRow(null);
-    setEditData({ fine_status: "", remarks: "" });
+    setEditData({
+      fine_status: "",
+      fine_paid_date: "",
+      notified_teacher: false,
+      remarks: "",
+    });
   };
 
   const handleSave = async (fine) => {
     const fine_paid_date =
       editData.fine_status === "Paid"
-        ? new Date().toISOString().split("T")[0]
-        : fine.fine_paid_date;
+        ? editData.fine_paid_date || new Date().toISOString().split("T")[0]
+        : editData.fine_paid_date || undefined;
 
+    setSaving(true);
     try {
-      const res = await updateFine(fine.fine_id, {
+      const payload = {
         fine_status: editData.fine_status,
-        fine_paid_date,
-        notified_teacher: true,
-        remarks: editData.remarks,
-      });
+        notified_teacher: Boolean(editData.notified_teacher),
+        remarks: editData.remarks || "",
+      };
+      if (fine_paid_date) {
+        payload.fine_paid_date = fine_paid_date;
+      }
+
+      const res = await updateFine(fine.fine_id, payload);
       toast.success(res.message || "Fine updated successfully.");
       setEditingRow(null);
       loadFines();
     } catch (err) {
       console.error("Error updating fine:", err);
-      toast.error("Failed to update fine.");
+      toast.error(err?.message || "Failed to update fine.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -170,37 +190,44 @@ const Fines = () => {
           ) : (
             <>
               <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
-                <table className="min-w-full table-fixed divide-y divide-[#E2E8F0]">
+                <table className="min-w-full table-auto divide-y divide-[#E2E8F0]">
                   <thead className="bg-[#F8FAFC]">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
                         <FaBook className="inline mr-1.5 text-[#64748B] text-[10px]" />
                         Book
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
                         <FaUser className="inline mr-1.5 text-[#64748B] text-[10px]" />
                         Student
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
                         Class
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
                         Amount
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
                         Reason
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
                         <FaCalendarAlt className="inline mr-1.5 text-[#64748B] text-[10px]" />
                         Due Date
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
+                        <FaCalendarAlt className="inline mr-1.5 text-[#64748B] text-[10px]" />
+                        Paid Date
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
                         Status
                       </th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
+                        Notified Teacher
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
                         Remarks
                       </th>
-                      <th className="px-4 py-3 text-center text-xs font-semibold text-[#0F172A] uppercase tracking-wider">
+                      <th className="px-4 py-3 text-center text-xs font-semibold text-[#0F172A] uppercase tracking-wider whitespace-nowrap">
                         Actions
                       </th>
                     </tr>
@@ -213,32 +240,57 @@ const Fines = () => {
                           <td className="px-4 py-3 text-sm font-medium text-[#0F172A] whitespace-nowrap">
                             {fine.book_title || "-"}
                           </td>
-                          <td className="px-4 py-3 text-sm text-[#64748B]">
-                            {fine.student_name}
+                          <td className="px-4 py-3 text-sm text-[#64748B] whitespace-nowrap">
+                            <div className="font-medium text-[#0F172A]">{fine.student_name}</div>
+                            {fine.roll_number && (
+                              <div className="text-xs text-[#94A3B8]">Roll: {fine.roll_number}</div>
+                            )}
                           </td>
-                          <td className="px-4 py-3 text-sm text-[#64748B]">
+                          <td className="px-4 py-3 text-sm text-[#64748B] whitespace-nowrap">
                             {`${fine.class_name} ${fine.section_name || ""}`}
                           </td>
-                          <td className="px-4 py-3 text-sm font-semibold text-[#0F172A]">
+                          <td className="px-4 py-3 text-sm font-semibold text-[#0F172A] whitespace-nowrap">
                             ₹{fine.fine_amount}
                           </td>
-                          <td className="px-4 py-3 text-sm text-[#64748B]">
+                          <td className="px-4 py-3 text-sm text-[#64748B] whitespace-nowrap">
                             {fine.reason_name}
                           </td>
-                          <td className="px-4 py-3 text-sm text-[#64748B]">
-                            {fine.fine_due_date}
+                          <td className="px-4 py-3 text-sm text-[#64748B] whitespace-nowrap">
+                            {fine.fine_due_date || "-"}
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 text-sm text-[#64748B] whitespace-nowrap">
                             {isEditing ? (
-                              <select
-                                value={editData.fine_status}
+                              <input
+                                type="date"
+                                value={editData.fine_paid_date}
                                 onChange={(e) =>
                                   setEditData((prev) => ({
                                     ...prev,
-                                    fine_status: e.target.value,
+                                    fine_paid_date: e.target.value,
                                   }))
                                 }
-                                className="w-full px-3 py-1.5 border border-[#E2E8F0] rounded-lg text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150"
+                                className="px-2.5 py-1.5 border border-[#E2E8F0] rounded-lg text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150"
+                              />
+                            ) : (
+                              fine.fine_paid_date || "-"
+                            )}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            {isEditing ? (
+                              <select
+                                value={editData.fine_status}
+                                onChange={(e) => {
+                                  const nextStatus = e.target.value;
+                                  setEditData((prev) => ({
+                                    ...prev,
+                                    fine_status: nextStatus,
+                                    fine_paid_date:
+                                      nextStatus === "Paid" && !prev.fine_paid_date
+                                        ? new Date().toISOString().split("T")[0]
+                                        : prev.fine_paid_date,
+                                  }));
+                                }}
+                                className="px-3 py-1.5 border border-[#E2E8F0] rounded-lg text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150"
                               >
                                 <option value="Pending">Pending</option>
                                 <option value="Paid">Paid</option>
@@ -247,6 +299,34 @@ const Fines = () => {
                             ) : (
                               <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${getStatusBadge(fine.fine_status)}`}>
                                 {fine.fine_status}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-sm whitespace-nowrap">
+                            {isEditing ? (
+                              <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-[#0F172A]">
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(editData.notified_teacher)}
+                                  onChange={(e) =>
+                                    setEditData((prev) => ({
+                                      ...prev,
+                                      notified_teacher: e.target.checked,
+                                    }))
+                                  }
+                                  className="w-4 h-4 accent-[#f86730] rounded cursor-pointer"
+                                />
+                                <span>{editData.notified_teacher ? "Yes" : "No"}</span>
+                              </label>
+                            ) : (
+                              <span
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                                  fine.notified_teacher
+                                    ? "bg-green-50 text-[#22C55E] border-green-200"
+                                    : "bg-slate-50 text-[#64748B] border-slate-200"
+                                }`}
+                              >
+                                {fine.notified_teacher ? "Yes" : "No"}
                               </span>
                             )}
                           </td>
@@ -261,26 +341,28 @@ const Fines = () => {
                                     remarks: e.target.value,
                                   }))
                                 }
-                                className="w-full px-3 py-1.5 border border-[#E2E8F0] rounded-lg text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150"
+                                className="min-w-[140px] w-full px-3 py-1.5 border border-[#E2E8F0] rounded-lg text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150"
                                 placeholder="Remarks..."
                               />
                             ) : (
                               fine.remarks || "-"
                             )}
                           </td>
-                          <td className="px-4 py-3 text-center">
+                          <td className="px-4 py-3 text-center whitespace-nowrap">
                             {isEditing ? (
                               <div className="flex items-center justify-center gap-2">
                                 <button
                                   onClick={() => handleSave(fine)}
-                                  className="p-1.5 rounded-lg bg-green-50 text-[#22C55E] hover:bg-green-100 transition-all duration-150"
+                                  disabled={saving}
+                                  className="p-1.5 rounded-lg bg-green-50 text-[#22C55E] hover:bg-green-100 transition-all duration-150 disabled:opacity-50"
                                   title="Save"
                                 >
-                                  <FaSave className="text-sm" />
+                                  {saving ? <FaSpinner className="animate-spin text-sm" /> : <FaSave className="text-sm" />}
                                 </button>
                                 <button
                                   onClick={handleCancel}
-                                  className="p-1.5 rounded-lg bg-red-50 text-[#EF4444] hover:bg-red-100 transition-all duration-150"
+                                  disabled={saving}
+                                  className="p-1.5 rounded-lg bg-red-50 text-[#EF4444] hover:bg-red-100 transition-all duration-150 disabled:opacity-50"
                                   title="Cancel"
                                 >
                                   <FaTimes className="text-sm" />

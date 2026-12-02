@@ -32,7 +32,17 @@ export const getAllFines = async (params ) => {
 
 export const updateFine = async (fine_id, payload) => {
     try {
-        const response = await api.put(`/v1/library/fines/${fine_id}`, payload);
+        const cleanPayload = {
+            fine_status: payload.fine_status,
+            notified_teacher: Boolean(payload.notified_teacher),
+            remarks: payload.remarks ?? "",
+        };
+
+        if (payload.fine_paid_date) {
+            cleanPayload.fine_paid_date = String(payload.fine_paid_date).slice(0, 10);
+        }
+
+        const response = await api.put(`/v1/library/fines/${fine_id}`, cleanPayload);
         return response.data;
     } catch (error) {
         console.error("❌ Error updating fine:", error);
