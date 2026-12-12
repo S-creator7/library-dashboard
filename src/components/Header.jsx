@@ -2,12 +2,15 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaBars, FaUserCircle, FaUser, FaSignOutAlt } from "react-icons/fa";
 import NotificationsDropdown from "./NotificationsDropdown";
+import { resolveAssetUrl } from "../services/authService";
 
 const Header = ({ toggleSidebar }) => {
   const [showDropdown, setShowDropdown] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const profile = JSON.parse(localStorage.getItem("user")) || null;
+  const avatarUrl = resolveAssetUrl(profile?.user_assets?.profile?.[0]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -65,11 +68,18 @@ const Header = ({ toggleSidebar }) => {
             aria-haspopup="true"
             aria-expanded={showDropdown}
           >
-            {profile?.user_assets?.profile?.[0] ? (
+            {avatarUrl && !avatarError ? (
               <img
-                src={profile.user_assets.profile[0]}
+                src={avatarUrl}
                 alt="Profile"
                 className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-full object-cover border-2 border-slate-600 hover:border-[#f86730] transition-colors duration-200"
+                onError={(e) => {
+                  if (e.currentTarget.src.includes("/storage/file/")) {
+                    e.currentTarget.src = e.currentTarget.src.replace("/storage/file/", "/storage/profile/");
+                  } else {
+                    setAvatarError(true);
+                  }
+                }}
               />
             ) : (
               <FaUserCircle className="w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 text-slate-400 cursor-pointer hover:text-[#f86730] transition-colors duration-200" />

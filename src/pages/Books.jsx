@@ -24,6 +24,51 @@ const Books = () => {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalBooks, setTotalBooks] = useState(0);
+
+  const [filterOptions, setFilterOptions] = useState({
+    categories: [],
+    authors: [],
+    publishers: [],
+  });
+
+  const loadFilterOptions = async () => {
+    try {
+      const res = await getBooks({ page: 1, limit: 100 });
+      let allBooks = res?.resources?.data || [];
+      const totalPages = res?.resources?.pagination?.total_pages || 1;
+
+      // If more pages exist, fetch up to next 4 pages (up to 500 books total)
+      if (totalPages > 1) {
+        const extraCalls = [];
+        for (let p = 2; p <= Math.min(totalPages, 5); p++) {
+          extraCalls.push(getBooks({ page: p, limit: 100 }));
+        }
+        const extraResults = await Promise.all(extraCalls);
+        extraResults.forEach((r) => {
+          if (r?.resources?.data) {
+            allBooks = allBooks.concat(r.resources.data);
+          }
+        });
+      }
+
+      const categories = [...new Set(allBooks.map((b) => b.category?.trim()).filter(Boolean))].sort();
+      const authors = [...new Set(allBooks.map((b) => b.author?.trim()).filter(Boolean))].sort();
+      const publishers = [...new Set(allBooks.map((b) => b.publisher?.trim()).filter(Boolean))].sort();
+      setFilterOptions({ categories, authors, publishers });
+    } catch (err) {
+      console.error("Error loading filter options:", err);
+    }
+  };
+
+  useEffect(() => {
+    loadFilterOptions();
+  }, []);
+
+  const handleDataRefresh = () => {
+    loadBooks();
+    loadFilterOptions();
+  };
 
   const handleBulkUpload = async (file) => {
     if (!file) return;
@@ -33,6 +78,7 @@ const Books = () => {
     try {
       await bulkUploadBooks(file);
       await loadBooks();
+      await loadFilterOptions();
       setShowBulkModal(false);
     } catch (error) {
       console.error("Bulk upload failed:", error);
@@ -57,6 +103,7 @@ const Books = () => {
       const res = await getBooks({ ...debouncedFilters, page, limit });
       setBooks(res?.resources?.data || []);
       setTotalPages(res?.resources?.pagination?.total_pages || 1);
+      setTotalBooks(res?.resources?.pagination?.total ?? res?.resources?.data?.length ?? 0);
     } catch (err) {
       console.error("Error fetching books:", err);
     } finally {
@@ -84,7 +131,7 @@ const Books = () => {
               Manage your library collection
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">   
             <button
               type="button"
               className="px-4 py-2 text-sm font-medium text-[#64748B] bg-white border border-[#E2E8F0] rounded-xl hover:bg-[#F8FAFC] hover:border-[#f86730]/40 transition-all duration-150 flex items-center gap-2"
@@ -129,7 +176,7 @@ const Books = () => {
                 </button>
               )}
             </div>
-            <span className="text-xs text-[#64748B]">{books.length} books found</span>
+            <span className="text-xs text-[#64748B]">{totalBooks} books found</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="relative">
@@ -142,27 +189,42 @@ const Books = () => {
                 className="w-full pl-10 pr-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150 placeholder:text-[#94A3B8]"
               />
             </div>
-            <input
-              type="text"
-              placeholder="Category"
+            <select
               value={filters.category}
               onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-              className="px-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150 placeholder:text-[#94A3B8]"
-            />
-            <input
-              type="text"
-              placeholder="Author"
+              className="w-full px-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150 cursor-pointer"
+            >
+              <option value="">All Categories</option>
+              {filterOptions.categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+            <select
               value={filters.author}
               onChange={(e) => setFilters({ ...filters, author: e.target.value })}
-              className="px-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150 placeholder:text-[#94A3B8]"
-            />
-            <input
-              type="text"
-              placeholder="Publisher"
+              className="w-full px-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150 cursor-pointer"
+            >
+              <option value="">All Authors</option>
+              {filterOptions.authors.map((auth) => (
+                <option key={auth} value={auth}>
+                  {auth}
+                </option>
+              ))}
+            </select>
+            <select
               value={filters.publisher}
               onChange={(e) => setFilters({ ...filters, publisher: e.target.value })}
-              className="px-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150 placeholder:text-[#94A3B8]"
-            />
+              className="w-full px-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#f86730]/40 focus:border-[#f86730] transition-all duration-150 cursor-pointer"
+            >
+              <option value="">All Publishers</option>
+              {filterOptions.publishers.map((pub) => (
+                <option key={pub} value={pub}>
+                  {pub}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -175,7 +237,7 @@ const Books = () => {
             </div>
           ) : books.length > 0 ? (
             <>
-              <BookCards books={books} onBookUpdated={loadBooks} />
+              <BookCards books={books} onBookUpdated={handleDataRefresh} />
               <div className="mt-6 pt-4 border-t border-[#E2E8F0]">
                 <Pagination
                   currentPage={page}
@@ -215,7 +277,7 @@ const Books = () => {
 
         {/* Add Book Modal */}
         {showAddModal && (
-          <AddBook onClose={() => setShowAddModal(false)} onBookAdded={loadBooks} />
+          <AddBook onClose={() => setShowAddModal(false)} onBookAdded={handleDataRefresh} />
         )}
 
         {/* Bulk Upload Books Modal */}
